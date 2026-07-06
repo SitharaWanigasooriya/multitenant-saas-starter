@@ -1,0 +1,37 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: multitenant-saas-starter
+  datasource:
+    # The MASTER (control-plane) database: holds the tenant registry only.
+    # Tenant data lives in one database per tenant (tenant_<id>).
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${MASTER_DB:saas_master}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: none          # Flyway owns every schema
+    open-in-view: false
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    properties:
+      # Don't touch the DB at bootstrap: with multi-tenancy there is no single
+      # connection to inspect, so the dialect above is set explicitly.
+      hibernate.boot.allow_jdbc_metadata_access: false
+  flyway:
+    # Auto-run against the master datasource only; tenant databases are
+    # migrated programmatically (TenantSchemaMigrator).
+    locations: classpath:db/migration/master
+
+multitenancy:
+  # %s is replaced with the tenant's database name.
+  jdbc-url-template: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/%s
+  username: ${DB_USER:postgres}
+  password: ${DB_PASSWORD:postgres}
+  database-prefix: tenant_
+  pool-size-per-tenant: 2
+
+admin:
+  # Demo value; inject a real secret in any shared environment.
+  api-key: ${ADMIN_API_KEY:demo-admin-key}

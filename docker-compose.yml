@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: saas_master
+    ports:
+      - "5433:5432"          # published on 5433 so you can inspect tenant DBs with psql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d saas_master"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres
+      ADMIN_API_KEY: demo-admin-key
+    depends_on:
+      postgres:
+        condition: service_healthy
